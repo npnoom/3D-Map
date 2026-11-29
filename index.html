@@ -42,13 +42,13 @@ input[type=number]{width:64px}
 #pkg{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;align-content:start}
 .pkh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
 .pkf{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #2f4a39;padding-top:8px}
-.top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 3px) 10px 3px;background:rgba(20,33,26,.8);color:#f3f4f6;font-size:12px;pointer-events:none}
+.top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:calc(env(safe-area-inset-top,0px) + 3px) 10px 3px;background:rgba(20,33,26,.8);color:#f3f4f6;font-size:12px;pointer-events:none}
 .top em{font-style:normal;color:#fbbf24;margin-left:6px;font-size:11px}
-.rail{position:absolute;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 30px);z-index:6;display:flex;flex-direction:column;gap:4px;max-height:calc(100% - 110px);overflow-y:auto}
+.rail{position:absolute;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + var(--top,30px));z-index:6;display:flex;flex-direction:column;gap:4px;max-height:calc(100% - 110px);overflow-y:auto}
 .rb{width:56px;min-height:48px;padding:3px 2px;font-size:10px;line-height:1.15;border-radius:10px;background:rgba(20,33,26,.9);border:1px solid #3d5c48;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .rb i{font-style:normal;font-size:17px;line-height:1}
 .rb.on{background:#1d4ed8;border-color:#93c5fd}
-.dr{position:absolute;left:calc(env(safe-area-inset-left,0px) + 68px);top:calc(env(safe-area-inset-top,0px) + 30px);z-index:6;width:min(340px,calc(100% - 150px));max-height:calc(100% - 110px);overflow:auto;background:rgba(20,33,26,.95);color:#e5e7eb;border:1px solid #3d5c48;border-radius:12px;padding:6px 10px;font-size:13px}
+.dr{position:absolute;left:calc(env(safe-area-inset-left,0px) + 68px);top:calc(env(safe-area-inset-top,0px) + var(--top,30px));z-index:6;width:min(340px,calc(100% - 150px));max-height:calc(100% - 110px);overflow:auto;background:rgba(20,33,26,.95);color:#e5e7eb;border:1px solid #3d5c48;border-radius:12px;padding:6px 10px;font-size:13px}
 .drh{display:flex;justify-content:space-between;align-items:center;color:#fde68a;font-weight:600}
 .x{padding:2px 9px;border-radius:6px}
 .hint{color:#9ca3af;font-size:11px;line-height:1.4}
@@ -71,12 +71,17 @@ input[type=range]{width:140px}
 output{min-width:34px;font-size:12px;color:#d1fae5}
 .sw{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #fff}
 .sec{margin:8px 0 2px;color:#fde68a;font-weight:600;border-top:1px solid #2f4a39;padding-top:6px}
+#hud{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:flex-start;gap:2px 24px;color:#d1fae5;font-size:12px;line-height:1.4;pointer-events:auto}
+#hud .m{font-size:18px;font-weight:700;color:#fff;letter-spacing:.3px}
+.refm{width:14px;height:14px;transform:rotate(45deg);background:#38bdf8;border:2px solid #fff;box-shadow:0 1px 4px #000a;cursor:pointer}
+#hud:empty{display:none}
+#xh{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;z-index:4;pointer-events:none}
 .cap{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;color:#fff;font:600 max(9px,calc(11px*var(--k,1))) system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div class="top"><span>แผนที่สถานการณ์ 3D<em>ต้นแบบ ห้ามใส่ข้อมูลจริง</em></span><span id="mt" style="color:#93c5fd"></span><span id="mgc" style="color:#d1fae5"></span></div>
+<div class="top"><span>แผนที่สถานการณ์ 3D<em>ต้นแบบ ห้ามใส่ข้อมูลจริง</em></span><span id="mt" style="color:#93c5fd"></span><span id="hud"></span></div>
 
 <div class="rail">
   <button class="rb on" id="pan" data-t=""><i>✥</i>เลื่อนดู</button>
@@ -85,6 +90,7 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <button class="rb" id="rb-lines"><i>〰</i>เส้น</button>
   <button class="rb" id="rb-style"><i>◐</i>สี/ขนาด</button>
   <button class="rb" id="grid"><i>▦</i>กริด</button>
+  <button class="rb" id="xhb"><i>✛</i>เป้าเล็ง</button>
   <button class="rb" id="rb-coord"><i>⊕</i>พิกัด</button>
   <button class="rb" id="gps"><i>⌖</i>ตำแหน่งฉัน</button>
   <button class="rb" id="rb-more"><i>☰</i>เพิ่มเติม</button>
@@ -157,7 +163,11 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <div class="row"><button id="clr" class="warn">ล้างทั้งหมด</button></div>
 </div>
 
-<div id="ur"><button id="undo" title="ย้อนกลับ (Ctrl+Z)">↶<small>ย้อนกลับ</small></button><button id="redo" title="ทำซ้ำ (Ctrl+Y)">↷<small>ทำซ้ำ</small></button></div>
+<div id="xh"><svg viewBox="-40 -40 80 80" width="80" height="80"><g id="xhg" fill="none" stroke-linecap="round">
+  <g stroke="#000" stroke-opacity=".55" stroke-width="4"><path d="M0-36V-9M9 0H36M0 9V36M-9 0H-36"/><circle r="5"/></g>
+  <path d="M0-36V-9" stroke="#ef4444" stroke-width="2"/><path d="M9 0H36M0 9V36M-9 0H-36" stroke="#38bdf8" stroke-width="2"/>
+  <circle r="5" stroke="#ef4444" stroke-width="1.6"/><circle r="1.4" fill="#ef4444" stroke="none"/></g></svg></div>
+<div id="ur"><button id="xref" title="ตั้งจุดอ้างอิงที่เป้าเล็ง (วัดระยะ/ทิศจากจุดนี้)">⚑<small>ตั้งอ้างอิง</small></button><button id="xput" title="วางสัญลักษณ์/ปักหมุดที่จุดกึ่งกลางเป้าเล็ง">⌖<small>วางที่เป้า</small></button><button id="undo" title="ย้อนกลับ (Ctrl+Z)">↶<small>ย้อนกลับ</small></button><button id="redo" title="ทำซ้ำ (Ctrl+Y)">↷<small>ทำซ้ำ</small></button></div>
 
 <div id="bot">
   <div id="selbar" hidden><button id="fcone" hidden>กรวยยิง</button><button id="ren">ตั้งชื่อ</button><button id="los" hidden>ตรวจแนวสายตา</button><button id="del" class="warn">ลบ</button><button id="desel">เลิกเลือก</button></div>
@@ -182,6 +192,7 @@ const SYM={size:34,op:1},DEFL={c:'#3b82f6',o:1,w:3.5,d:''};
 let selLine=null;
 
 const V=(()=>{try{return JSON.parse(localStorage.getItem('view')||'null')}catch(e){return null}})();
+let xhOn=V?V.xh!==false:true,meLast=null,hudTok=0,hudT=0;
 const map=new maplibregl.Map({
   container:'map',center:V?V.c:[101.37,14.44],zoom:V?V.z:12,pitch:V?V.p:65,bearing:V?V.b:20,maxPitch:80,
   attributionControl:{compact:true},
@@ -222,6 +233,7 @@ map.on('load',()=>{
   map.addLayer({id:'lines-s',type:'line',source:'lines',filter:['!',['to-boolean',['get','d']]],paint:{'line-color':['get','c'],'line-opacity':['get','o'],'line-width':['get','w']}});
   map.addLayer({id:'lines-d',type:'line',source:'lines',filter:['to-boolean',['get','d']],paint:{'line-color':['get','c'],'line-opacity':['get','o'],'line-width':['get','w'],'line-dasharray':[3,2]}});
   map.addLayer({id:'los',type:'line',source:'los',paint:{'line-color':['case',['get','ok'],'#22c55e','#ef4444'],'line-width':4}});
+  applyXh();
   if(gridOn)drawGrid();
   try{load(JSON.parse(localStorage.getItem('sit')||'null')||{items:JSON.parse(localStorage.getItem('items')||'[]')})}catch(e){}
   histInit();
@@ -260,7 +272,7 @@ async function elevAt(p){
 const fmt=p=>p.lat.toFixed(5)+', '+p.lng.toFixed(5);
 let cardT;
 const say=t=>{$('info').textContent=t;$('card').hidden=false;clearTimeout(cardT);cardT=setTimeout(()=>{$('card').hidden=true},30000)};
-function selUi(){$('selbar').hidden=!sel.length;$('los').hidden=sel.length<2;$('ren').hidden=sel.length!==1;fanUI();styleUI()}
+function selUi(){$('selbar').hidden=!sel.length;$('los').hidden=sel.length<2;$('ren').hidden=sel.length!==1;fanUI();styleUI();if(typeof ctr==='function')ctr()}
 
 // ---- MGRS ----
 const WA=6378137,WF=1/298.257223563,K0=0.9996,E2=WF*(2-WF),EP2=E2/(1-E2);
@@ -668,7 +680,68 @@ map.on('click',e=>{
 $('grid').onclick=()=>{gridOn=!gridOn;$('grid').classList.toggle('on',gridOn);drawGrid();saveView();if(gridOn)say('เปิดเส้นกริด UTM (WGS84) ตัวเลขที่ขอบคือหลักกริด เส้นหนา = ทุก 10 ช่อง')};
 $('gsp').onchange=()=>{drawGrid();saveView()};
 map.on('moveend',drawGrid);
-const ctr=()=>{$('mgc').textContent='กลางจอ '+mgrs(map.getCenter())};
+function topH(){
+  const t=document.querySelector&&document.querySelector('.top'),de=document.documentElement;
+  if(t&&de)de.style.setProperty('--top',(t.offsetHeight+6)+'px');
+}
+function utmStr(p){
+  const u=toUTM(p.lat,p.lng),band=BANDS[Math.min(19,Math.floor((p.lat+80)/8))];
+  return String(u.zone).padStart(2,'0')+band+' '+Math.floor(u.E+0.01)+' '+Math.floor(u.N+0.01);
+}
+// พิกัดตรงเป้าเล็ง (กึ่งกลางจอ) + ระยะ/ทิศ(มิล)/ความสูงต่าง จากจุดอ้างอิง
+// ลำดับจุดอ้างอิง: สัญลักษณ์ที่เลือก (1 จุด) > จุดที่ตั้งอ้างอิงไว้ > ตำแหน่งของฉัน
+const mgrsC=p=>mgrs(p).replace(' ','');
+let refPt=null,refM=null;
+function hudRef(){
+  if(sel.length===1)return {p:sel[0].m.getLngLat(),name:nameOf(sel[0])};
+  if(refPt)return {p:refPt,name:'จุดอ้างอิง'};
+  if(meLast)return {p:meLast,name:'ตำแหน่งฉัน'};
+  return null;
+}
+async function ctr(){
+  const c=map.getCenter(),tok=++hudTok;
+  if(!xhOn){$('hud').textContent='กลางจอ '+mgrs(c);topH();return}
+  const ref=hudRef();
+  const head='<div><div class="m">'+mgrsC(c)+'</div><div>UTM '+utmStr(c)+' · '+c.lat.toFixed(5)+', '+c.lng.toFixed(5)+'</div></div>';
+  const warn=map.getPitch()>10?'<div style="color:#fbbf24;flex-basis:100%">⚠ มุมเอียง พิกัดอาจคลาดเคลื่อน (กดเข็มทิศมุมขวาบนเพื่อมองตรง)</div>':'';
+  $('hud').innerHTML=head+'<div>↕ สูง …</div>'+warn;topH();
+  let z=null,zr=null;
+  try{[z,zr]=await Promise.all([elevAt(c),ref?elevAt(ref.p):Promise.resolve(null)])}catch(e){}
+  if(tok!==hudTok)return;
+  let m='<div>↕ สูง '+zf(z)+'</div>';
+  if(ref){
+    const d=dist(ref.p,c)*1000;
+    m+='<div>จาก '+esc(ref.name)+'  ↔ '+(d<1000?Math.round(d)+' ม.':(d/1000).toFixed(2)+' กม.')+'  ∡ '+(brg(ref.p,c)*6400/360).toFixed(1)+' มิล'+(z!=null&&zr!=null?'  ↕ '+(z-zr>=0?'+':'')+Math.round(z-zr)+' ม.':'')+'</div>';
+  }else m+='<div>ไม่มีจุดอ้างอิง (เลือกสัญลักษณ์ / กดตำแหน่งฉัน / ตั้งอ้างอิง)</div>';
+  $('hud').innerHTML=head+'<div>'+m+'</div>'+warn;topH();
+}
+function xhRot(){const g=$('xhg');if(g)g.setAttribute('transform','rotate('+(-map.getBearing())+')')}
+function applyXh(){
+  $('xh').hidden=!xhOn;$('xput').hidden=!xhOn;$('xref').hidden=!xhOn;$('xhb').classList.toggle('on',xhOn);
+  xhRot();ctr();
+}
+$('xhb').onclick=()=>{xhOn=!xhOn;applyXh();saveView()};
+$('xref').onclick=()=>{
+  const c=map.getCenter();refPt={lat:c.lat,lng:c.lng};
+  if(!refM){
+    const el=document.createElement('div');el.className='refm';el.title='แตะเพื่อลบจุดอ้างอิง';
+    el.addEventListener('click',ev=>{ev.stopPropagation();refPt=null;if(refM){refM.remove();refM=null}ctr()});
+    refM=new maplibregl.Marker({element:el}).setLngLat([c.lng,c.lat]).addTo(map);
+  }else refM.setLngLat([c.lng,c.lat]);
+  say('ตั้งจุดอ้างอิงที่ '+mgrsC(c)+'  (แตะจุดสีฟ้าเพื่อลบ)');ctr();
+};
+$('hud').addEventListener('click',()=>{
+  const t=mgrsC(map.getCenter());
+  try{navigator.clipboard.writeText(t).then(()=>say('คัดลอกพิกัดแล้ว: '+t),()=>say('พิกัด: '+t))}catch(e){say('พิกัด: '+t)}
+});
+$('xput').onclick=()=>{
+  const c=map.getCenter();
+  if(mode==='unit')add('unit',c.lng,c.lat,{sidc:unitSidc(),name:$('uname').value.trim()});
+  else if(BASIC.includes(mode))add(mode,c.lng,c.lat);
+  else setProbe(c.lng,c.lat);
+};
+map.on('move',()=>{xhRot();if(!xhOn)return;const n=Date.now();if(n-hudT>120){hudT=n;ctr()}});
+addEventListener('resize',topH);
 map.on('moveend',ctr);map.on('load',ctr);
 function putAt(p){
   if(mode==='unit')add('unit',p.lng,p.lat,{sidc:unitSidc(),name:$('uname').value.trim()});
@@ -701,7 +774,7 @@ function applyBm(v){
   on('osm',v==='osm');on('sat',v==='sat'||v==='hyb');on('hyb-t',v==='hyb');on('hyb-l',v==='hyb');
 }
 function saveView(){
-  try{const c=map.getCenter();localStorage.setItem('view',JSON.stringify({c:[c.lng,c.lat],z:map.getZoom(),p:map.getPitch(),b:map.getBearing(),bm:$('bm').value,ex,grid:gridOn,gsp:$('gsp').value}))}catch(e){}
+  try{const c=map.getCenter();localStorage.setItem('view',JSON.stringify({c:[c.lng,c.lat],z:map.getZoom(),p:map.getPitch(),b:map.getBearing(),bm:$('bm').value,ex,grid:gridOn,xh:xhOn,gsp:$('gsp').value}))}catch(e){}
 }
 map.on('moveend',saveView);
 $('bm').onchange=e=>{applyBm(e.target.value);saveView()};
@@ -915,6 +988,7 @@ window.addEventListener('pagehide',()=>{if(pend)commit()});
 let meM=null;
 function showMe(c){
   const ll=[c.longitude,c.latitude];
+  meLast={lat:c.latitude,lng:c.longitude};
   if(!meM){const el=document.createElement('div');el.className='me';meM=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map)}
   else meM.setLngLat(ll);
   map.getSource('me')?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[circle(ll,Math.max(c.accuracy,1)/1000)]}}]});
