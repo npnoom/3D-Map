@@ -114,6 +114,7 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <button class="rb" id="rb-coord"><i>⊕</i>เช็คพิกัด</button>
   <button class="rb" id="gps"><i>⌖</i>ตำแหน่งฉัน</button>
   <button class="rb" id="rb-more"><i>☰</i>เพิ่มเติม</button>
+  <button class="rb" id="rb-3d" title="สลับมุมมอง 3 มิติกับแนวราบ (2D/3D)"><i>🧊</i>3D/2D</button>
   <button class="rb" id="rb-set"><i>⚙</i>ตั้งค่า</button>
 </div>
 
@@ -302,11 +303,11 @@ const empty={type:'FeatureCollection',features:[]};
 map.on('load',()=>{
   if(V){
     if(V.bm){$('bm').value=V.bm;applyBm(V.bm)}
-    if(V.ex){ex=+V.ex;$('ex').value=ex}
+    if(typeof V.ex==='number'){ex=+V.ex;$('ex').value=ex}
     if(V.gsp)$('gsp').value=V.gsp;
     if(V.grid){gridOn=true;$('grid').classList.add('on')}
   }
-  map.setTerrain({source:'dem',exaggeration:ex});
+  if(ex>0)map.setTerrain({source:'dem',exaggeration:ex});else map.setTerrain(null);
   ['rings','los','lines','grid','me','pline','meas'].forEach(s=>map.addSource(s,{type:'geojson',data:empty}));
   map.addLayer({id:'me-acc',type:'fill',source:'me',paint:{'fill-color':'#3b82f6','fill-opacity':0.15}});
   map.addLayer({id:'me-acc-l',type:'line',source:'me',paint:{'line-color':'#60a5fa','line-width':1.5}});
@@ -1407,7 +1408,38 @@ $('clr').onclick=()=>{
   items.forEach(i=>i.m.remove());items=[];sel=[];selUi();lines=[];cur=[];
   act('ล้างทั้งหมด');rings();drawLines();save();clearLos();say('ล้างแล้ว');
 };
-$('ex').oninput=e=>{ex=+e.target.value;map.setTerrain({source:'dem',exaggeration:ex});saveView()};
+$('ex').oninput=e=>{ex=+e.target.value;map.setTerrain({source:'dem',exaggeration:ex});sync3dBtn();saveView()};
+let last3dPitch=65;
+function is3dView(){return map.getPitch()>1||ex>0}
+function sync3dBtn(){
+  const b=$('rb-3d');if(!b)return;
+  const on3d=is3dView();
+  b.classList.toggle('on',on3d);
+  b.innerHTML=(on3d?'<i>🧊</i>3D':'<i>⬜</i>2D')+'<small style="font-size:9px;opacity:.85">'+(on3d?'แนวเอียง':'แนวราบ')+'</small>';
+}
+function toggle3d2d(){
+  if(is3dView()){
+    if(map.getPitch()>2)last3dPitch=Math.min(80,Math.round(map.getPitch()));
+    map.setTerrain(null);
+    map.easeTo({pitch:0,duration:350});
+    sync3dBtn();
+    saveView();
+    say('สลับเป็นมุมมองแนวราบ (2D พื้นราบและมุมมองตั้งฉาก)');
+  }else{
+    const p=last3dPitch>2?last3dPitch:65;
+    const e=ex>0?ex:1.3;
+    ex=e;if($('ex'))$('ex').value=e;
+    map.setTerrain({source:'dem',exaggeration:ex});
+    map.easeTo({pitch:p,duration:350});
+    sync3dBtn();
+    saveView();
+    say('สลับเป็นมุมมอง 3 มิติ (มุมเอียง '+p+'° ภูมิประเทศ '+ex+'x)');
+  }
+}
+if($('rb-3d'))$('rb-3d').onclick=toggle3d2d;
+map.on('load',sync3dBtn);
+map.on('pitch',sync3dBtn);
+map.on('pitchend',()=>{saveView();sync3dBtn()});
 function applyBm(v){
   const on=(id,b)=>map.setLayoutProperty(id,'visibility',b?'visible':'none');
   on('osm',v==='osm');on('topo',v==='topo');on('sat',v==='sat'||v==='hyb');on('hyb-t',v==='hyb');on('hyb-l',v==='hyb');
