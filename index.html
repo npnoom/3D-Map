@@ -1408,38 +1408,87 @@ $('clr').onclick=()=>{
   items.forEach(i=>i.m.remove());items=[];sel=[];selUi();lines=[];cur=[];
   act('ล้างทั้งหมด');rings();drawLines();save();clearLos();say('ล้างแล้ว');
 };
-$('ex').oninput=e=>{ex=+e.target.value;map.setTerrain({source:'dem',exaggeration:ex});sync3dBtn();saveView()};
-let last3dPitch=65;
-function is3dView(){return map.getPitch()>1||ex>0}
+let last3dPitch=65, last3dEx=1.3, is2dMode=false;
+function curPitch(){
+  try{return typeof map.getPitch==='function'?map.getPitch():0}catch(e){return 0}
+}
+function is3dView(){
+  if(is2dMode)return false;
+  return curPitch()>0.5 || ex>0;
+}
 function sync3dBtn(){
   const b=$('rb-3d');if(!b)return;
   const on3d=is3dView();
   b.classList.toggle('on',on3d);
   b.innerHTML=(on3d?'<i>🧊</i>3D':'<i>⬜</i>2D')+'<small style="font-size:9px;opacity:.85">'+(on3d?'แนวเอียง':'แนวราบ')+'</small>';
 }
-function toggle3d2d(){
+function applyTerrainSafe(val){
+  try{
+    if(!map || typeof map.setTerrain!=='function')return;
+    if(val>0){
+      if(!map.getSource('dem'))return;
+      map.setTerrain({source:'dem',exaggeration:val});
+    }else{
+      map.setTerrain(null);
+    }
+  }catch(e){}
+}
+$('ex').oninput=e=>{
+  const val=+e.target.value;
+  ex=val;
+  if(val>0){last3dEx=val;is2dMode=false;}
+  else{is2dMode=true;}
+  applyTerrainSafe(ex);
+  sync3dBtn();
+  saveView();
+};
+function toggle3d2d(ev){
+  if(ev){ev.preventDefault();ev.stopPropagation();}
+  const pNow=curPitch();
   if(is3dView()){
-    if(map.getPitch()>2)last3dPitch=Math.min(80,Math.round(map.getPitch()));
-    map.setTerrain(null);
-    map.easeTo({pitch:0,duration:350});
+    if(pNow>1)last3dPitch=Math.min(80,Math.round(pNow));
+    if(ex>0)last3dEx=ex;
+    is2dMode=true;
+    ex=0;
+    if($('ex'))$('ex').value=0;
+    applyTerrainSafe(0);
+    try{map.stop()}catch(e){}
+    try{map.easeTo({pitch:0,duration:220})}catch(e){try{map.jumpTo({pitch:0})}catch(_){}}
     sync3dBtn();
     saveView();
     say('สลับเป็นมุมมองแนวราบ (2D พื้นราบและมุมมองตั้งฉาก)');
   }else{
-    const p=last3dPitch>2?last3dPitch:65;
-    const e=ex>0?ex:1.3;
-    ex=e;if($('ex'))$('ex').value=e;
-    map.setTerrain({source:'dem',exaggeration:ex});
-    map.easeTo({pitch:p,duration:350});
+    const p=(last3dPitch>1?last3dPitch:65);
+    const e=(last3dEx>0?last3dEx:1.3);
+    is2dMode=false;
+    ex=e;
+    if($('ex')){$('ex').min='0';$('ex').value=e;}
+    try{map.stop()}catch(e){}
+    applyTerrainSafe(ex);
+    try{map.easeTo({pitch:p,duration:260})}catch(e){try{map.jumpTo({pitch:p})}catch(_){}}
     sync3dBtn();
     saveView();
     say('สลับเป็นมุมมอง 3 มิติ (มุมเอียง '+p+'° ภูมิประเทศ '+ex+'x)');
   }
 }
-if($('rb-3d'))$('rb-3d').onclick=toggle3d2d;
-map.on('load',sync3dBtn);
-map.on('pitch',sync3dBtn);
-map.on('pitchend',()=>{saveView();sync3dBtn()});
+if($('rb-3d'))$('rb-3d').addEventListener('click',toggle3d2d);
+map.on('load',()=>{
+  if(ex>0)last3dEx=ex;
+  if(curPitch()>1)last3dPitch=Math.round(curPitch());
+  if(curPitch()<=0.5&&ex<=0)is2dMode=true;
+  applyTerrainSafe(is2dMode?0:ex);
+  sync3dBtn();
+});
+map.on('pitch',()=>{
+  if(curPitch()>1.5){is2dMode=false;last3dPitch=Math.min(80,Math.round(curPitch()))}
+  sync3dBtn();
+});
+map.on('pitchend',()=>{
+  if(curPitch()>1.5){is2dMode=false;last3dPitch=Math.min(80,Math.round(curPitch()))}
+  saveView();
+  sync3dBtn();
+});
+setTimeout(sync3dBtn,100);
 function applyBm(v){
   const on=(id,b)=>map.setLayoutProperty(id,'visibility',b?'visible':'none');
   on('osm',v==='osm');on('topo',v==='topo');on('sat',v==='sat'||v==='hyb');on('hyb-t',v==='hyb');on('hyb-l',v==='hyb');
