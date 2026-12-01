@@ -176,8 +176,12 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <div class="row"><button id="cmpb">เข็มทิศวงแหวน: ปิด</button><select id="cmpu"><option value="auto">หน่วย: ตามตั้งค่า</option><option value="mil">NATO Mil (6400)</option><option value="deg">องศา (360°)</option><option value="mil6000">มิลรัสเซีย (6000)</option><option value="grad">เกรด (400)</option></select></div>
   <div class="row"><button id="devcmpb">เข็มทิศเครื่อง: ปิด</button><button id="devcmpm">โหมดหมุน: แผนที่ตามเครื่อง</button></div>
   <div class="sec">วาง/ไปที่พิกัด</div>
-  <div class="row"><input id="mg" type="text" placeholder="47P PS 75818 44038 หรือ 14.44,101.37" style="width:100%"></div>
-  <div class="row"><button id="mgp">วางที่พิกัด</button><button id="mgo">ไปที่พิกัด</button></div>
+  <div class="row">
+    <input id="mg-zone" type="text" placeholder="โซน เช่น 47P" style="width:78px" maxlength="4">
+    <input id="mg-sq" type="text" placeholder="จตุรัส เช่น PS" style="width:82px" maxlength="2">
+    <input id="mg" type="text" placeholder="เลขพิกัด 75818 44038 หรือ Lat,Lon" style="flex:1;min-width:130px">
+  </div>
+  <div class="row"><button id="mgp">วางที่พิกัด</button><button id="mgo">ไปที่พิกัด</button><button id="mg-sync" title="ดึงโซนและจตุรัสจากกึ่งกลางแผนที่ปัจจุบัน">ดึงโซน/จตุรัส</button></div>
   <div class="sec">วัดระยะ / พื้นที่</div>
   <div class="row"><button id="bmeas" data-t="measure">วัดระยะ/พื้นที่</button><button id="mundo">ย้อนจุด</button><button id="mclr">ล้างการวัด</button></div>
   <div class="hint">แตะแผนที่ทีละจุด 3 จุดขึ้นไปจะคิดพื้นที่รูปปิดให้ ผลหายเมื่อออกจากโหมดวัด หน่วยตั้งได้ที่ ตั้งค่า</div>
@@ -320,6 +324,7 @@ map.on('load',()=>{
   map.addLayer({id:'los',type:'line',source:'los',paint:{'line-color':['case',['get','ok'],'#22c55e','#ef4444'],'line-width':4}});
   applyXh();
   if(gridOn)drawGrid();
+  syncGridZoneSquareFromCenter(false);
   slotInit();
   histInit();
 });
@@ -1248,11 +1253,42 @@ function putAt(p){
   if(mode==='unit')add('unit',p.lng,p.lat,{sidc:unitSidc(),name:$('uname').value.trim()});
   else add(BASIC.includes(mode)?mode:'own',p.lng,p.lat);
 }
+function syncGridZoneSquareFromCenter(force){
+  const c=map.getCenter();
+  if(Math.abs(c.lat)>80)return;
+  const mStr=mgrs(c); // e.g. "47P PS 75818 44038"
+  const parts=mStr.trim().split(/\s+/);
+  if(parts.length>=2){
+    if($('mg-zone')&&(force||!$('mg-zone').value.trim()))$('mg-zone').value=parts[0];
+    if($('mg-sq')&&(force||!$('mg-sq').value.trim()))$('mg-sq').value=parts[1];
+  }
+}
 const readMg=()=>{
-  const p=parseCoord($('mg').value);
-  if(!p||Math.abs(p.lat)>84||Math.abs(p.lng)>180){say('พิกัดไม่ถูกต้อง ตัวอย่าง 47P PS 75818 44038 หรือ 14.44,101.37');return null}
+  const zRaw=($('mg-zone')?$('mg-zone').value:'').trim().toUpperCase();
+  const sqRaw=($('mg-sq')?$('mg-sq').value:'').trim().toUpperCase();
+  const numRaw=($('mg')?$('mg').value:'').trim().toUpperCase();
+  let combined=numRaw;
+  if(zRaw||sqRaw){
+    // If user typed full MGRS in numRaw already, keep it; otherwise combine Zone + Square + Digits
+    const compactNum=numRaw.replace(/\s+/g,'');
+    if(!/^\d{1,2}[C-HJ-NP-X][A-HJ-NP-Z][A-HJ-NP-V]/.test(compactNum)){
+      let effZone=zRaw,effSq=sqRaw;
+      if((!effZone||!effSq)&&Math.abs(map.getCenter().lat)<=80){
+        const cp=mgrs(map.getCenter()).trim().split(/\s+/);
+        if(!effZone&&cp[0])effZone=cp[0];
+        if(!effSq&&cp[1])effSq=cp[1];
+      }
+      combined=(effZone+' '+effSq+' '+numRaw).trim();
+    }
+  }
+  const p=parseCoord(combined);
+  if(!p||Math.abs(p.lat)>84||Math.abs(p.lng)>180){say('พิกัดไม่ถูกต้อง กรอกโซน (47P) จตุรัส (PS) และเลขพิกัด (75818 44038) หรือ Lat,Lon');return null}
   return p;
 };
+if($('mg-sync'))$('mg-sync').onclick=()=>{syncGridZoneSquareFromCenter(true);say('ดึงกริดโซนและจตุรัสจากจุดกึ่งกลางแผนที่แล้ว')};
+['mg-zone','mg-sq','mg'].forEach(id=>{
+  if($(id))$(id).addEventListener('keydown',ev=>{if(ev.key==='Enter')$('mgo').click()});
+});
 $('mgp').onclick=()=>{const p=readMg();if(!p)return;putAt(p);centerOn([p.lng,p.lat],Math.max(map.getZoom(),15));say('วางที่ '+CC(p))};
 $('mgo').onclick=()=>{const p=readMg();if(!p)return;centerOn([p.lng,p.lat],Math.max(map.getZoom(),15));say('ไปที่ '+CC(p))};
 $('ren').onclick=()=>{
