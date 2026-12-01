@@ -85,6 +85,11 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
 #hud .m{font-size:18px;font-weight:700;color:#fff;letter-spacing:.3px}
 .refm{width:calc(14px*var(--pk,1));height:calc(14px*var(--pk,1));transform:rotate(45deg);background:#38bdf8;border:2px solid #fff;box-shadow:0 1px 4px #000a;cursor:pointer}
 #hud:empty{display:none}
+
+#cmp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#cmp svg{overflow:visible;filter:drop-shadow(0 1px 4px rgba(0,0,0,.85))}
+#cmp text{font-family:system-ui,"Noto Sans Thai",sans-serif;font-weight:700;user-select:none}
+
 #xh{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;z-index:4;pointer-events:none}
 .cap{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;color:#fff;font:600 max(9px,calc(11px*var(--k,1))) system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000;pointer-events:none}
 </style>
@@ -162,6 +167,7 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <div class="drh"><span>เช็คพิกัด</span><button class="x" data-close>✕</button></div>
   <div class="hint">พิกัดจะแสดงเฉพาะตอนที่เช็คเท่านั้น: แตะแผนที่เพื่อปักหมุดดูพิกัดและความสูง (กด เลื่อนดู เพื่อออกจากโหมด หมุดจะหายไป) หรือเปิดเป้าเล็งกึ่งกลางจอ</div>
   <div class="row"><button id="bprobe" data-t="probe">แตะแผนที่เพื่อเช็คพิกัด</button><button id="xhb">เป้าเล็ง: ปิด</button><button id="pinx">ล้างหมุด</button></div>
+  <div class="row"><button id="cmpb">เข็มทิศวงแหวน: ปิด</button><select id="cmpu"><option value="auto">หน่วย: ตามตั้งค่า</option><option value="mil">NATO Mil (6400)</option><option value="deg">องศา (360°)</option><option value="mil6000">มิลรัสเซีย (6000)</option><option value="grad">เกรด (400)</option></select></div>
   <div class="sec">วาง/ไปที่พิกัด</div>
   <div class="row"><input id="mg" type="text" placeholder="47P PS 75818 44038 หรือ 14.44,101.37" style="width:100%"></div>
   <div class="row"><button id="mgp">วางที่พิกัด</button><button id="mgo">ไปที่พิกัด</button></div>
@@ -203,6 +209,9 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <label class="it"><span>เปิดจอค้างไว้</span><input id="s-wake" type="checkbox" class="sw2"></label>
   <div class="it2"><span>ขนาดสัญลักษณ์ (ค่าเริ่มต้น)</span><span><input id="s-psize" type="range" min="16" max="96" step="2" value="34"> <output id="s-psizev">34</output></span></div>
   <div class="it2"><span>ขนาดเป้าเล็ง</span><span><input id="s-xs" type="range" min="40" max="200" step="4" value="80"> <output id="s-xsv">80</output></span></div>
+  <label class="it"><span>แสดงเข็มทิศวงแหวน<small>วงแหวนทิศรอบจุดกึ่งกลางจอ หมุนตามทิศแผนที่และอ้างอิงทิศเหนือ</small></span><input id="s-cmp" type="checkbox" class="sw2"></label>
+  <div class="it2"><span>หน่วยเข็มทิศ</span><select id="s-cmpu"><option value="auto">ตามหน่วยมุมหลัก</option><option value="mil">NATO Mil (6400)</option><option value="deg">องศา (360°)</option><option value="mil6000">มิลรัสเซีย (6000)</option><option value="grad">เกรด (400)</option></select></div>
+  <div class="it2"><span>ขนาดวงแหวนเข็มทิศ</span><span><input id="s-cmpr" type="range" min="110" max="260" step="10" value="180"> <output id="s-cmprv">180</output></span></div>
   <div class="it2"><span>ขนาดจุด/หมุด<small>หมุดเช็คพิกัด จุดตำแหน่งฉัน จุดอ้างอิง</small></span><span><input id="s-pk" type="range" min="0.5" max="3" step="0.1" value="1"> <output id="s-pkv">1</output></span></div>
   <div class="hint">ปุ่มเสียงควบคุมการซูม: เว็บแอปรับปุ่มเสียงของเครื่องไม่ได้ ใช้ปุ่ม + / − หรือบีบนิ้วแทน</div>
   <div class="sec">พิกัด</div>
@@ -219,6 +228,7 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <div class="hint">เหนือแม่เหล็ก: ต้องกรอกค่าเบี่ยงเบนเอง (ดูจากขอบแผนที่หรือเครื่องคำนวณของ NOAA) แอปไม่ได้คำนวณให้ ทิศที่แสดงทั้งหมด (ระยะ/ทิศในแถบพิกัด การตรวจแนวสายตา กรวยยิง) จะอ้างอิงตามที่เลือกนี้</div>
 </div>
 
+<div id="cmp" hidden><svg id="cmpsvg" width="360" height="360" viewBox="-220 -220 440 440"></svg></div>
 <div id="xh"><svg viewBox="-40 -40 80 80" width="80" height="80"><g id="xhg" fill="none" stroke-linecap="round">
   <g stroke="#000" stroke-opacity=".55" stroke-width="4"><path d="M0-36V-9M9 0H36M0 9V36M-9 0H-36"/><circle r="5"/></g>
   <path d="M0-36V-9" stroke="#ef4444" stroke-width="2"/><path d="M9 0H36M0 9V36M-9 0H-36" stroke="#38bdf8" stroke-width="2"/>
@@ -248,7 +258,7 @@ const SYM={size:34,op:1,col:''},DEFL={c:'#3b82f6',o:1,w:3.5,d:''};
 let selLine=null;
 
 const V=(()=>{try{return JSON.parse(localStorage.getItem('view')||'null')}catch(e){return null}})();
-const CFG=Object.assign({sline:false,scale:true,wake:false,xs:80,f1:'mgrs',f2:'utm',du:'m',hu:'m',au:'mil',nr:'true',decl:0,pk:1,ar:'m2'},(()=>{try{return JSON.parse(localStorage.getItem('cfg')||'{}')}catch(e){return {}}})());
+const CFG=Object.assign({sline:false,scale:true,wake:false,xs:80,f1:'mgrs',f2:'utm',du:'m',hu:'m',au:'mil',nr:'true',decl:0,pk:1,ar:'m2',cmp:false,cmpu:'auto',cmpr:180},(()=>{try{return JSON.parse(localStorage.getItem('cfg')||'{}')}catch(e){return {}}})());
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(CFG))}catch(e){}};
 let xhOn=V?V.xhv===true:false,meLast=null,hudTok=0,hudT=0;
 const map=new maplibregl.Map({
@@ -959,6 +969,108 @@ async function ctr(){
   $('hud').innerHTML=head+'<div>'+m+'</div>'+warn;topH();
 }
 function xhRot(){const g=$('xhg');if(g)g.setAttribute('transform','rotate('+(-map.getBearing())+')')}
+
+function cmpTotalUnits(){
+  const u=CFG.cmpu==='auto'?CFG.au:CFG.cmpu;
+  if(u==='deg')return 360;
+  if(u==='mil6000')return 6000;
+  if(u==='grad')return 400;
+  return 6400;
+}
+function cmpUnitLabel(){
+  const u=CFG.cmpu==='auto'?CFG.au:CFG.cmpu;
+  if(u==='deg')return '°';
+  if(u==='mil6000')return 'ม.ร.';
+  if(u==='grad')return 'g';
+  return 'มิล';
+}
+function drawCompass(){
+  const box=$('cmp'),svg=$('cmpsvg');
+  if(!box||!svg)return;
+  if(!CFG.cmp){box.hidden=true;return}
+  box.hidden=false;
+  const R=Math.max(110,Math.min(260,+CFG.cmpr||180));
+  const pad=52,vb=R+pad;
+  svg.setAttribute('width',(vb*2)+'');
+  svg.setAttribute('height',(vb*2)+'');
+  svg.setAttribute('viewBox',(-vb)+' '+(-vb)+' '+(vb*2)+' '+(vb*2));
+  const total=cmpTotalUnits();
+  // Step size so ticks & labels remain crisp and readable
+  let minorStep,majorStep,labelStep;
+  if(total===6400){minorStep=50;majorStep=200;labelStep=400}
+  else if(total===6000){minorStep=50;majorStep=250;labelStep=500}
+  else if(total===400){minorStep=5;majorStep=20;labelStep=50}
+  else{minorStep=5;majorStep=15;labelStep=30}
+
+  // Bearing of map top relative to chosen north reference
+  const mapNorthTrue=(((0-map.getBearing())%360)+360)%360;
+  const refDeg=azToRef(mapNorthTrue,map.getCenter());
+  const rotDeg=-refDeg; // degrees on screen where North sits
+
+  let h='<g transform="rotate('+rotDeg+')">';
+  // Outer & inner dial rings
+  h+='<circle r="'+R+'" fill="none" stroke="rgba(15,23,42,.55)" stroke-width="18"/>';
+  h+='<circle r="'+R+'" fill="none" stroke="#f8fafc" stroke-width="1.6" stroke-opacity=".9"/>';
+  h+='<circle r="'+(R-16)+'" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-opacity=".65"/>';
+
+  // Degree/mil ticks
+  for(let v=0;v<total;v+=minorStep){
+    const ang=(v/total)*360-90; // 0 unit = North (-90 deg in SVG)
+    const a=rad(ang);
+    const isMaj=v%majorStep===0;
+    const isLbl=v%labelStep===0;
+    const rOuter=R;
+    const rInner=R-(isMaj?14:isLbl?12:7);
+    const x1=Math.cos(a)*rInner,y1=Math.sin(a)*rInner,x2=Math.cos(a)*rOuter,y2=Math.sin(a)*rOuter;
+    h+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+(isMaj?'#fde047':'#f8fafc')+'" stroke-width="'+(isMaj?1.8:1)+'" stroke-opacity="'+(isMaj?0.95:0.75)+'"/>';
+    if(isLbl){
+      const rTxt=R-25;
+      const tx=Math.cos(a)*rTxt,ty=Math.sin(a)*rTxt;
+      const dispVal=total===6400&&labelStep===400?String(v/100):String(v);
+      h+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" fill="#f8fafc" font-size="10.5" text-anchor="middle" dominant-baseline="central" transform="rotate('+(ang+90).toFixed(1)+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+dispVal+'</text>';
+    }
+  }
+
+  // Cardinal letters N, E, S, W
+  const cards=[
+    {t:'N',deg:0,col:'#ef4444',sz:16},
+    {t:'E',deg:90,col:'#f8fafc',sz:14},
+    {t:'S',deg:180,col:'#38bdf8',sz:14},
+    {t:'W',deg:270,col:'#f8fafc',sz:14}
+  ];
+  cards.forEach(c=>{
+    const a=rad(c.deg-90);
+    const rC=R+14;
+    const cx=Math.cos(a)*rC,cy=Math.sin(a)*rC;
+    h+='<text x="'+cx.toFixed(1)+'" y="'+cy.toFixed(1)+'" fill="'+c.col+'" font-size="'+c.sz+'" text-anchor="middle" dominant-baseline="central" stroke="#000" stroke-width="3" paint-order="stroke">'+c.t+'</text>';
+  });
+  h+='</g>';
+
+  // Top heading readout badge on dial
+  const topVal=((refDeg/360)*total)%total;
+  const topStr=(total>=400?Math.round(topVal):topVal.toFixed(1))+' '+cmpUnitLabel();
+  h+='<rect x="-36" y="'+(-R-36)+'" width="72" height="18" rx="5" fill="rgba(15,23,42,.85)" stroke="#fbbf24" stroke-width="1"/>';
+  h+='<text x="0" y="'+(-R-26.5)+'" fill="#fde68a" font-size="10.5" text-anchor="middle" dominant-baseline="central">'+esc(topStr)+'</text>';
+
+  svg.innerHTML=h;
+}
+function syncCompassUI(){
+  if($('cmpb')){$('cmpb').classList.toggle('on',!!CFG.cmp);$('cmpb').textContent='เข็มทิศวงแหวน: '+(CFG.cmp?'เปิด':'ปิด')}
+  if($('s-cmp'))$('s-cmp').checked=!!CFG.cmp;
+  if($('cmpu'))$('cmpu').value=CFG.cmpu||'auto';
+  if($('s-cmpu'))$('s-cmpu').value=CFG.cmpu||'auto';
+  if($('s-cmpr')){$('s-cmpr').value=CFG.cmpr||180;$('s-cmprv').textContent=CFG.cmpr||180}
+  drawCompass();
+}
+function setCompassOn(v){CFG.cmp=!!v;saveCfg();syncCompassUI()}
+if($('cmpb'))$('cmpb').onclick=()=>setCompassOn(!CFG.cmp);
+if($('s-cmp'))$('s-cmp').onchange=()=>setCompassOn($('s-cmp').checked);
+if($('cmpu'))$('cmpu').onchange=()=>{CFG.cmpu=$('cmpu').value;saveCfg();syncCompassUI()};
+if($('s-cmpu'))$('s-cmpu').onchange=()=>{CFG.cmpu=$('s-cmpu').value;saveCfg();syncCompassUI()};
+if($('s-cmpr'))$('s-cmpr').oninput=()=>{CFG.cmpr=+$('s-cmpr').value;saveCfg();syncCompassUI()};
+map.on('rotate',drawCompass);
+map.on('moveend',drawCompass);
+
 function applyXh(){
   $('xh').hidden=!xhOn;$('xput').hidden=!xhOn;$('xref').hidden=!xhOn;$('xhb').classList.toggle('on',xhOn);$('xhb').textContent='เป้าเล็ง: '+(xhOn?'เปิด':'ปิด');
   xhRot();ctr();
@@ -1334,6 +1446,7 @@ $('s-psize').oninput=()=>{const v=+$('s-psize').value;SYM.size=v;items.forEach(r
 ['f1','f2','du','hu','au','nr','ar'].forEach(k=>{$('s-'+k).onchange=()=>{CFG[k]=$('s-'+k).value;saveCfg();refreshAll()}});
 $('s-decl').oninput=()=>{CFG.decl=+$('s-decl').value||0;saveCfg();refreshAll()};
 initSet();
+syncCompassUI();
 
 // ---------- GPS ----------
 let meM=null;
