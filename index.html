@@ -521,15 +521,28 @@ function drawGrid(){
   const c=map.getCanvas(),w=c.clientWidth,hh=c.clientHeight,ctr=map.getCenter();
   if(Math.abs(ctr.lat)>80){src.setData(empty);return}
   const zone=toUTM(ctr.lat,ctr.lng).zone,south=ctr.lat<0;
-  const us=[[0,.3],[1,.3],[0,1],[1,1],[.5,.65]].map(f=>{const q=map.unproject([f[0]*w,f[1]*hh]);return toUTM(q.lat,q.lng,zone)});
-  let E0=Math.min(...us.map(u=>u.E)),E1=Math.max(...us.map(u=>u.E)),N0=Math.min(...us.map(u=>u.N)),N1=Math.max(...us.map(u=>u.N));
-  const mE=(E1-E0)*.05,mN=(N1-N0)*.05;E0-=mE;E1+=mE;N0-=mN;N1+=mN;
+  // สุ่มจุดทั่วทั้งหน้าจอตั้งแต่ขอบบนสุด (y=0) ถึงขอบล่างสุด (y=1) รวมถึงขอบซ้าย-ขวา เพื่อให้เส้นกริดคลุมเต็มจอแม้ในมุมเอียง 3D
+  const pts=[];
+  for(const fx of [0,0.25,0.5,0.75,1]){
+    for(const fy of [0,0.08,0.18,0.3,0.5,0.75,1]){
+      const q=map.unproject([fx*w,fy*hh]);
+      if(q&&Number.isFinite(q.lat)&&Number.isFinite(q.lng))pts.push(toUTM(q.lat,q.lng,zone));
+    }
+  }
+  const bnd=map.getBounds();
+  if(bnd){
+    [[bnd.getWest(),bnd.getNorth()],[bnd.getEast(),bnd.getNorth()],[bnd.getWest(),bnd.getSouth()],[bnd.getEast(),bnd.getSouth()]].forEach(([ln,la])=>{
+      pts.push(toUTM(la,ln,zone));
+    });
+  }
+  let E0=Math.min(...pts.map(u=>u.E)),E1=Math.max(...pts.map(u=>u.E)),N0=Math.min(...pts.map(u=>u.N)),N1=Math.max(...pts.map(u=>u.N));
+  const mE=(E1-E0)*.08,mN=(N1-N0)*.08;E0-=mE;E1+=mE;N0-=mN;N1+=mN;
   const sv=$('gsp').value;let s=+sv;
-  if(sv==='auto')s=[100,1000,10000,100000].find(x=>(E1-E0)/x<=50&&(N1-N0)/x<=50)||100000;
-  else if((E1-E0)/s>120||(N1-N0)/s>120){src.setData(empty);say('เส้นกริดถี่เกินไปในมุมมองนี้ ให้ซูมเข้าหรือเลือกระยะห่างที่กว้างขึ้น');return}
+  if(sv==='auto')s=[100,1000,10000,100000].find(x=>(E1-E0)/x<=55&&(N1-N0)/x<=55)||100000;
+  else if((E1-E0)/s>140||(N1-N0)/s>140){src.setData(empty);say('เส้นกริดถี่เกินไปในมุมมองนี้ ให้ซูมเข้าหรือเลือกระยะห่างที่กว้างขึ้น');return}
   const dg=Math.max(1,5-Math.round(Math.log10(s)));
   const lab=v=>s>=1e5?String(Math.floor(v/1e5)):String(Math.floor((v%1e5)/s)).padStart(dg,'0');
-  const F=[],S=30;
+  const F=[],S=36;
   const line=(fix,isE)=>{
     const co=[];
     for(let i=0;i<=S;i++){
@@ -541,7 +554,7 @@ function drawGrid(){
     let best=null,bd=1e9;
     co.forEach(pt=>{
       const sp=map.project(pt);
-      if(sp.x<8||sp.x>w-8||sp.y<70||sp.y>hh-8)return;
+      if(sp.x<8||sp.x>w-8||sp.y<46||sp.y>hh-8)return;
       const d=isE?Math.abs(sp.y-hh*.86):Math.abs(sp.x-w*.05);
       if(d<bd){bd=d;best=pt}
     });
