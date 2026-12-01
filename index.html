@@ -249,7 +249,7 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
 <div id="ur"><button id="xref" title="ตั้งจุดอ้างอิงที่เป้าเล็ง (วัดระยะ/ทิศจากจุดนี้)">⚑<small>ตั้งอ้างอิง</small></button><button id="xput" title="วางสัญลักษณ์/ปักหมุดที่จุดกึ่งกลางเป้าเล็ง">⌖<small>วางที่เป้า</small></button><button id="undo" title="ย้อนกลับ (Ctrl+Z)">↶<small>ย้อนกลับ</small></button><button id="redo" title="ทำซ้ำ (Ctrl+Y)">↷<small>ทำซ้ำ</small></button></div>
 
 <div id="bot">
-  <div id="selbar" hidden><button id="fcone" hidden>กรวยยิง</button><button id="ren">ตั้งชื่อ</button><button id="los" hidden>ตรวจแนวสายตา</button><button id="del" class="warn">ลบ</button><button id="desel">เลิกเลือก</button></div>
+  <div id="selbar" hidden><button id="fcone" hidden>กรวยยิง</button><button id="ren">ตั้งชื่อ</button><button id="lstyle" hidden>สี/ขนาด</button><button id="los" hidden>ตรวจแนวสายตา</button><button id="del" class="warn">ลบ</button><button id="desel">เลิกเลือก</button></div>
   <div id="card" hidden><span id="info"></span><button class="x" id="cardx">✕</button></div>
 </div>
 <div id="pk" hidden>
@@ -317,6 +317,7 @@ map.on('load',()=>{
   map.addLayer({id:'lines-sel',type:'line',source:'lines',filter:['==',['get','i'],-2],paint:{'line-color':'#fbbf24','line-width':['+',['coalesce',['get','w'],3.5],7],'line-opacity':0.55}});
   map.addLayer({id:'lines-s',type:'line',source:'lines',filter:['!',['to-boolean',['get','d']]],paint:{'line-color':['get','c'],'line-opacity':['get','o'],'line-width':['get','w']}});
   map.addLayer({id:'lines-d',type:'line',source:'lines',filter:['to-boolean',['get','d']],paint:{'line-color':['get','c'],'line-opacity':['get','o'],'line-width':['get','w'],'line-dasharray':[3,2]}});
+  map.addLayer({id:'lines-lbl',type:'symbol',source:'lines',filter:['!=',['get','n'],''],layout:{'symbol-placement':'line-center','text-field':['get','n'],'text-size':13,'text-allow-overlap':true},paint:{'text-color':'#ffffff','text-halo-color':'#000000','text-halo-width':2}});
   map.addLayer({id:'pline',type:'line',source:'pline',paint:{'line-color':'#22d3ee','line-width':2.5,'line-dasharray':[2,1.5]}});
   map.addLayer({id:'meas-fill',type:'fill',source:'meas',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#f59e0b','fill-opacity':0.22}});
   map.addLayer({id:'meas-line',type:'line',source:'meas',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#fde047','line-width':2.5,'line-dasharray':[2,1.5]}});
@@ -414,7 +415,32 @@ async function elevAt(p){
 const fmt=p=>p.lat.toFixed(5)+', '+p.lng.toFixed(5);
 let cardT;
 const say=t=>{$('info').textContent=t;$('card').hidden=false;clearTimeout(cardT);cardT=setTimeout(()=>{$('card').hidden=true},30000)};
-function selUi(){$('selbar').hidden=!sel.length;$('los').hidden=sel.length<2;$('ren').hidden=sel.length!==1;fanUI();styleUI();if(typeof ctr==='function')ctr()}
+function selUi(){
+  const hasLine=selLine!==null&&!!lines[selLine];
+  $('selbar').hidden=!sel.length&&!hasLine;
+  $('fcone').hidden=!selGuns().length;
+  $('los').hidden=sel.length<2;
+  $('ren').hidden=sel.length!==1&&!hasLine;
+  $('lstyle').hidden=!hasLine;
+  fanUI();styleUI();if(typeof ctr==='function')ctr();
+}
+function isClosedLine(pts){
+  if(!pts||pts.length<3)return false;
+  const a=pts[0],b=pts[pts.length-1];
+  return (a[0]===b[0]&&a[1]===b[1])||dist({lat:a[1],lng:a[0]},{lat:b[1],lng:b[0]})*1000<5;
+}
+function showLine(){
+  if(selLine===null||!lines[selLine])return;
+  const L=lines[selLine],pts=L.p||[];
+  const closed=isClosedLine(pts);
+  const ring=closed&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1]?pts.slice(0,-1):pts;
+  const len=pathLen(ring,closed);
+  let t='เส้น'+(L.n?' '+L.n:'')+' #'+(selLine+1)+' ('+pts.length+' จุด)';
+  t+='\n'+(closed?'เส้นรอบรูป ':'ความยาว ')+fmtD(len);
+  if(ring.length>=3)t+='  พื้นที่ ≈ '+fmtAr(polyArea(ring));
+  if(pts.length)t+='\nจุดเริ่ม: '+C1({lat:pts[0][1],lng:pts[0][0]});
+  say(t);
+}
 
 // ---- MGRS ----
 const WA=6378137,WF=1/298.257223563,K0=0.9996,E2=WF*(2-WF),EP2=E2/(1-E2);
@@ -598,6 +624,7 @@ function add(type,lng,lat,o){
   items.push(it);rings();save();return it;
 }
 function pick(it){
+  if(selLine!==null){selLine=null;drawLines()}
   const k=sel.indexOf(it);
   if(k>=0)sel.splice(k,1);else{sel.push(it);if(sel.length>2)sel.shift()}
   items.forEach(i=>i.el.firstChild.classList.toggle('sel',sel.includes(i)));
@@ -866,8 +893,8 @@ $('faim').onclick=()=>{
 // ---------- lines ----------
 function drawLines(){
   const src=map.getSource('lines');if(!src)return;
-  const F=lines.map((l,i)=>({type:'Feature',properties:{c:l.c,d:l.d||'',o:l.o??1,w:l.w??3.5,i},geometry:{type:'LineString',coordinates:l.p}}));
-  if(cur.length>1)F.push({type:'Feature',properties:{c:DEFL.c,d:DEFL.d,o:DEFL.o,w:DEFL.w,i:-1},geometry:{type:'LineString',coordinates:cur}});
+  const F=lines.map((l,i)=>({type:'Feature',properties:{c:l.c,d:l.d||'',o:l.o??1,w:l.w??3.5,n:l.n||'',i},geometry:{type:'LineString',coordinates:l.p}}));
+  if(cur.length>1)F.push({type:'Feature',properties:{c:DEFL.c,d:DEFL.d,o:DEFL.o,w:DEFL.w,n:'',i:-1},geometry:{type:'LineString',coordinates:cur}});
   src.setData({type:'FeatureCollection',features:F});
   if(map.getLayer('lines-sel'))map.setFilter('lines-sel',['==',['get','i'],selLine===null?-2:selLine]);
   urUI();
@@ -876,7 +903,7 @@ $('lend').onclick=()=>{
   if(cur.length>1){lines.push({p:cur,c:DEFL.c,o:DEFL.o,w:DEFL.w,d:DEFL.d});act('วาดเส้น');save()}
   cur=[];drawLines();say('จบเส้นแล้ว');
 };
-$('lundo').onclick=()=>{cur.length?cur.pop():lines.pop();selLine=null;act('ลบเส้นล่าสุด');save();drawLines();styleUI()};
+$('lundo').onclick=()=>{cur.length?cur.pop():lines.pop();selLine=null;act('ลบเส้นล่าสุด');save();drawLines();selUi()};
 
 // ---------- line of sight ----------
 function clearLos(){map.getSource('los')?.setData(empty)}
@@ -953,9 +980,14 @@ map.on('click',e=>{
   else if(mode==='measure'){mpts.push(p);drawMeasure(true)}
   else if(mode)add(mode,p[0],p[1]);
   else{
-    const f=map.queryRenderedFeatures([[e.point.x-9,e.point.y-9],[e.point.x+9,e.point.y+9]],{layers:['lines-s','lines-d']});
-    if(f.length){selLine=f[0].properties.i;drawLines();styleUI();say('เลือกเส้นแล้ว ปรับสี ความโปร่งแสง ความหนาได้ที่ปุ่ม สี/ขนาด');return}
-    if(selLine!==null){selLine=null;drawLines();styleUI()}
+    const f=map.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:['lines-s','lines-d','lines-sel']});
+    if(f.length&&f[0].properties.i>=0){
+      sel=[];items.forEach(i=>i.el.firstChild.classList.remove('sel'));
+      selLine=f[0].properties.i;
+      drawLines();selUi();showLine();
+      return;
+    }
+    if(selLine!==null){selLine=null;drawLines();selUi();$('card').hidden=true}
   }
 });
 $('grid').onclick=()=>{gridOn=!gridOn;$('grid').classList.toggle('on',gridOn);drawGrid();saveView();if(gridOn)say('เปิดเส้นกริด UTM (WGS84) ตัวเลขที่ขอบคือหลักกริด เส้นหนา = ทุก 10 ช่อง')};
@@ -1352,14 +1384,24 @@ if($('mg-sync'))$('mg-sync').onclick=()=>{
 $('mgp').onclick=()=>{const p=readMg();if(!p)return;putAt(p);centerOn([p.lng,p.lat],Math.max(map.getZoom(),15));say('วางที่ '+CC(p))};
 $('mgo').onclick=()=>{const p=readMg();if(!p)return;centerOn([p.lng,p.lat],Math.max(map.getZoom(),15));say('ไปที่ '+CC(p))};
 $('ren').onclick=()=>{
-  if(sel.length!==1)return say('เลือกสัญลักษณ์ 1 จุดก่อน');
+  if(selLine!==null&&lines[selLine]){
+    const n=prompt('ชื่อเส้น / แนว',lines[selLine].n||'');if(n===null)return;
+    lines[selLine].n=n.trim();drawLines();act('ตั้งชื่อเส้น');save();showLine();
+    return;
+  }
+  if(sel.length!==1)return say('เลือกสัญลักษณ์หรือเส้น 1 รายการก่อน');
   const n=prompt('ชื่อ/หน่วย',sel[0].name);if(n===null)return;
   sel[0].name=n;render(sel[0]);act('ตั้งชื่อ');save();show();
 };
 $('del').onclick=()=>{
+  if(selLine!==null&&lines[selLine]){
+    act('ลบเส้น');lines.splice(selLine,1);selLine=null;save();drawLines();selUi();$('card').hidden=true;say('ลบเส้นแล้ว');
+    return;
+  }
   sel.forEach(i=>i.m.remove());items=items.filter(i=>!sel.includes(i));sel=[];selUi();
   act('ลบสัญลักษณ์');rings();save();clearLos();say('ลบแล้ว');
 };
+$('lstyle').onclick=()=>{if(!$('dr-style').hidden)closeDr();else $('rb-style').click()};
 $('clr').onclick=()=>{
   if(!confirm('ล้างสัญลักษณ์และเส้นทั้งหมด?'))return;
   items.forEach(i=>i.m.remove());items=[];sel=[];selUi();lines=[];cur=[];
@@ -1488,7 +1530,7 @@ Object.keys(DRW).forEach(k=>{
 document.querySelectorAll('.dr [data-close]').forEach(b=>b.onclick=closeDr);
 $('pan').addEventListener('click',closeDr);
 $('cardx').onclick=()=>{$('card').hidden=true};
-$('desel').onclick=()=>{sel=[];items.forEach(i=>i.el.firstChild.classList.remove('sel'));selUi();$('card').hidden=true};
+$('desel').onclick=()=>{sel=[];items.forEach(i=>i.el.firstChild.classList.remove('sel'));if(selLine!==null){selLine=null;drawLines()}selUi();$('card').hidden=true};
 setTimeout(()=>say('แตะแผนที่เพื่อปักหมุดดูพิกัดและความสูง ใช้แถบซ้ายเลือกเครื่องมือ'),300);
 
 // ---------- สี / ความโปร่งแสง / ขนาด ----------
@@ -1553,8 +1595,8 @@ function mkSw(rowId,inputId,fire){
   SW.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.onclick=()=>{$(inputId).value=c;fire()};$(rowId).appendChild(b)});
 }
 mkSw('ssw','scol',symColor);mkSw('fsw','fcol',fanStyle);mkSw('lsw','lcol',lineStyle);
-$('ldel').onclick=()=>{if(selLine!==null&&lines[selLine]){act('ลบเส้น');lines.splice(selLine,1);selLine=null;save();drawLines();styleUI();say('ลบเส้นแล้ว')}};
-$('lsel').onclick=()=>{selLine=null;drawLines();styleUI()};
+$('ldel').onclick=()=>{if(selLine!==null&&lines[selLine]){act('ลบเส้น');lines.splice(selLine,1);selLine=null;save();drawLines();selUi();$('card').hidden=true;say('ลบเส้นแล้ว')}};
+$('lsel').onclick=()=>{selLine=null;drawLines();selUi();$('card').hidden=true};
 $('tostyle').onclick=()=>{$('rb-style').click()};
 
 // ---------- ประวัติการแก้ไข (ย้อนกลับ / ทำซ้ำ) ----------
@@ -1665,6 +1707,7 @@ function refreshAll(){
   $('fu').value=CFG.au==='deg'?'deg':'mil';
   applyScale();applyCoordInputFormat();fanUI();ctr();drawMeasure(true);
   if(sel.length)show();
+  if(selLine!==null)showLine();
   if(probe)pinInfo();
 }
 function initSet(){
