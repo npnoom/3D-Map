@@ -81,6 +81,10 @@ input[type=range]{width:140px}
 output{min-width:34px;font-size:12px;color:#d1fae5}
 .sw{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #fff}
 .sec{margin:8px 0 2px;color:#fde68a;font-weight:600;border-top:1px solid #2f4a39;padding-top:6px}
+
+.hbg{display:inline-flex;align-items:center;gap:4px;background:rgba(15,23,42,.82);border:1px solid #475569;border-radius:6px;padding:1px 6px;font-size:11px;color:#cbd5e1}
+.hbg.on{border-color:#38bdf8;color:#7dd3fc}
+
 #hud{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:flex-start;gap:2px 24px;color:#d1fae5;font-size:12px;line-height:1.4;pointer-events:auto}
 #hud .m{font-size:18px;font-weight:700;color:#fff;letter-spacing:.3px}
 .refm{width:calc(14px*var(--pk,1));height:calc(14px*var(--pk,1));transform:rotate(45deg);background:#38bdf8;border:2px solid #fff;box-shadow:0 1px 4px #000a;cursor:pointer}
@@ -105,6 +109,8 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <button class="rb" id="rb-lines"><i>〰</i>เส้น</button>
   <button class="rb" id="rb-style"><i>◐</i>สี/ขนาด</button>
   <button class="rb" id="grid"><i>▦</i>กริด</button>
+  <button class="rb" id="rb-cmp" title="เปิด/ปิดเข็มทิศวงแหวน"><i>🧭</i>เข็มทิศ</button>
+  <button class="rb" id="rb-devcmp" title="เปิด/ปิดหมุนตามเข็มทิศเครื่อง"><i>↻</i>หมุนตาม</button>
   <button class="rb" id="rb-coord"><i>⊕</i>เช็คพิกัด</button>
   <button class="rb" id="gps"><i>⌖</i>ตำแหน่งฉัน</button>
   <button class="rb" id="rb-more"><i>☰</i>เพิ่มเติม</button>
@@ -168,6 +174,7 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <div class="hint">พิกัดจะแสดงเฉพาะตอนที่เช็คเท่านั้น: แตะแผนที่เพื่อปักหมุดดูพิกัดและความสูง (กด เลื่อนดู เพื่อออกจากโหมด หมุดจะหายไป) หรือเปิดเป้าเล็งกึ่งกลางจอ</div>
   <div class="row"><button id="bprobe" data-t="probe">แตะแผนที่เพื่อเช็คพิกัด</button><button id="xhb">เป้าเล็ง: ปิด</button><button id="pinx">ล้างหมุด</button></div>
   <div class="row"><button id="cmpb">เข็มทิศวงแหวน: ปิด</button><select id="cmpu"><option value="auto">หน่วย: ตามตั้งค่า</option><option value="mil">NATO Mil (6400)</option><option value="deg">องศา (360°)</option><option value="mil6000">มิลรัสเซีย (6000)</option><option value="grad">เกรด (400)</option></select></div>
+  <div class="row"><button id="devcmpb">เข็มทิศเครื่อง: ปิด</button><button id="devcmpm">โหมดหมุน: แผนที่ตามเครื่อง</button></div>
   <div class="sec">วาง/ไปที่พิกัด</div>
   <div class="row"><input id="mg" type="text" placeholder="47P PS 75818 44038 หรือ 14.44,101.37" style="width:100%"></div>
   <div class="row"><button id="mgp">วางที่พิกัด</button><button id="mgo">ไปที่พิกัด</button></div>
@@ -210,6 +217,8 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <div class="it2"><span>ขนาดสัญลักษณ์ (ค่าเริ่มต้น)</span><span><input id="s-psize" type="range" min="16" max="96" step="2" value="34"> <output id="s-psizev">34</output></span></div>
   <div class="it2"><span>ขนาดเป้าเล็ง</span><span><input id="s-xs" type="range" min="40" max="200" step="4" value="80"> <output id="s-xsv">80</output></span></div>
   <label class="it"><span>แสดงเข็มทิศวงแหวน<small>วงแหวนทิศรอบจุดกึ่งกลางจอ หมุนตามทิศแผนที่และอ้างอิงทิศเหนือ</small></span><input id="s-cmp" type="checkbox" class="sw2"></label>
+  <label class="it"><span>หมุนตามเข็มทิศเครื่อง<small>ใช้เซ็นเซอร์เข็มทิศของมือถือ/แท็บเล็ต (รองรับ HTTPS และขอสิทธิ์บน iOS/Android)</small></span><input id="s-devcmp" type="checkbox" class="sw2"></label>
+  <div class="it2"><span>โหมดหมุนตามเครื่อง</span><select id="s-devcmpm"><option value="map">หมุนแผนที่ตามหัวเครื่อง</option><option value="dial">หมุนวงแหวนเข็มทิศตามเครื่อง</option></select></div>
   <div class="it2"><span>หน่วยเข็มทิศ</span><select id="s-cmpu"><option value="auto">ตามหน่วยมุมหลัก</option><option value="mil">NATO Mil (6400)</option><option value="deg">องศา (360°)</option><option value="mil6000">มิลรัสเซีย (6000)</option><option value="grad">เกรด (400)</option></select></div>
   <div class="it2"><span>ขนาดวงแหวนเข็มทิศ</span><span><input id="s-cmpr" type="range" min="110" max="260" step="10" value="180"> <output id="s-cmprv">180</output></span></div>
   <div class="it2"><span>ขนาดจุด/หมุด<small>หมุดเช็คพิกัด จุดตำแหน่งฉัน จุดอ้างอิง</small></span><span><input id="s-pk" type="range" min="0.5" max="3" step="0.1" value="1"> <output id="s-pkv">1</output></span></div>
@@ -258,7 +267,7 @@ const SYM={size:34,op:1,col:''},DEFL={c:'#3b82f6',o:1,w:3.5,d:''};
 let selLine=null;
 
 const V=(()=>{try{return JSON.parse(localStorage.getItem('view')||'null')}catch(e){return null}})();
-const CFG=Object.assign({sline:false,scale:true,wake:false,xs:80,f1:'mgrs',f2:'utm',du:'m',hu:'m',au:'mil',nr:'true',decl:0,pk:1,ar:'m2',cmp:false,cmpu:'auto',cmpr:180},(()=>{try{return JSON.parse(localStorage.getItem('cfg')||'{}')}catch(e){return {}}})());
+const CFG=Object.assign({sline:false,scale:true,wake:false,xs:80,f1:'mgrs',f2:'utm',du:'m',hu:'m',au:'mil',nr:'true',decl:0,pk:1,ar:'m2',cmp:false,cmpu:'auto',cmpr:180,devcmp:false,devcmpm:'map'},(()=>{try{return JSON.parse(localStorage.getItem('cfg')||'{}')}catch(e){return {}}})());
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(CFG))}catch(e){}};
 let xhOn=V?V.xhv===true:false,meLast=null,hudTok=0,hudT=0;
 const map=new maplibregl.Map({
@@ -984,7 +993,7 @@ function cmpUnitLabel(){
   if(u==='grad')return 'g';
   return 'มิล';
 }
-function drawCompass(){
+function drawCompass(dialHeadingDeg){
   const box=$('cmp'),svg=$('cmpsvg');
   if(!box||!svg)return;
   if(!CFG.cmp){box.hidden=true;return}
@@ -1002,10 +1011,12 @@ function drawCompass(){
   else if(total===400){minorStep=5;majorStep=20;labelStep=50}
   else{minorStep=5;majorStep=15;labelStep=30}
 
-  // Bearing of map top relative to chosen north reference
+  // Bearing of map top relative to chosen north reference (or device heading when in dial mode)
   const mapNorthTrue=(((0-map.getBearing())%360)+360)%360;
-  const refDeg=azToRef(mapNorthTrue,map.getCenter());
-  const rotDeg=-refDeg; // degrees on screen where North sits
+  const mapTopRef=azToRef(mapNorthTrue,map.getCenter());
+  const useDialHeading=(typeof dialHeadingDeg==='number'&&!Number.isNaN(dialHeadingDeg));
+  const refDeg=useDialHeading?normDeg(dialHeadingDeg):mapTopRef;
+  const rotDeg=useDialHeading?normDeg(-dialHeadingDeg+mapTopRef):-refDeg; // degrees on screen where North sits
 
   let h='<g transform="rotate('+rotDeg+')">';
   // Outer & inner dial rings
@@ -1056,6 +1067,7 @@ function drawCompass(){
 }
 function syncCompassUI(){
   if($('cmpb')){$('cmpb').classList.toggle('on',!!CFG.cmp);$('cmpb').textContent='เข็มทิศวงแหวน: '+(CFG.cmp?'เปิด':'ปิด')}
+  if($('rb-cmp'))$('rb-cmp').classList.toggle('on',!!CFG.cmp);
   if($('s-cmp'))$('s-cmp').checked=!!CFG.cmp;
   if($('cmpu'))$('cmpu').value=CFG.cmpu||'auto';
   if($('s-cmpu'))$('s-cmpu').value=CFG.cmpu||'auto';
@@ -1064,12 +1076,145 @@ function syncCompassUI(){
 }
 function setCompassOn(v){CFG.cmp=!!v;saveCfg();syncCompassUI()}
 if($('cmpb'))$('cmpb').onclick=()=>setCompassOn(!CFG.cmp);
+if($('rb-cmp'))$('rb-cmp').onclick=()=>setCompassOn(!CFG.cmp);
 if($('s-cmp'))$('s-cmp').onchange=()=>setCompassOn($('s-cmp').checked);
 if($('cmpu'))$('cmpu').onchange=()=>{CFG.cmpu=$('cmpu').value;saveCfg();syncCompassUI()};
 if($('s-cmpu'))$('s-cmpu').onchange=()=>{CFG.cmpu=$('s-cmpu').value;saveCfg();syncCompassUI()};
 if($('s-cmpr'))$('s-cmpr').oninput=()=>{CFG.cmpr=+$('s-cmpr').value;saveCfg();syncCompassUI()};
 map.on('rotate',drawCompass);
 map.on('moveend',drawCompass);
+
+
+let devHeadingTrue=null,devSmoothed=null,devListening=false,devLastTs=0;
+function normDeg(d){return ((d%360)+360)%360}
+function shortestDiff(from,to){return ((to-from+540)%360)-180}
+function screenYaw(){
+  const ori=screen.orientation&&(typeof screen.orientation.angle==='number'?screen.orientation.angle:(window.orientation||0));
+  return normDeg(ori||0);
+}
+function onDeviceOrientation(e){
+  if(!CFG.devcmp)return;
+  let h=null;
+  if(typeof e.webkitCompassHeading==='number'&&!Number.isNaN(e.webkitCompassHeading)&&e.webkitCompassHeading>=0){
+    h=normDeg(e.webkitCompassHeading);
+  }else if(e.absolute===true||typeof e.alpha==='number'){
+    if(typeof e.alpha!=='number'||Number.isNaN(e.alpha))return;
+    // alpha is CCW from device frame in W3C spec; (360 - alpha + screenYaw) approximates CW heading from North
+    h=normDeg(360-e.alpha+screenYaw());
+  }
+  if(h===null)return;
+  devHeadingTrue=h;
+  if(devSmoothed===null){devSmoothed=h}
+  else{
+    const now=performance.now();
+    const dt=Math.min(0.25,Math.max(0.016,(now-(devLastTs||now))/1000));
+    const alpha=1-Math.exp(-dt*10);
+    devSmoothed=normDeg(devSmoothed+shortestDiff(devSmoothed,h)*alpha);
+  }
+  devLastTs=performance.now();
+  applyDeviceCompass();
+}
+function applyDeviceCompass(){
+  if(!CFG.devcmp||devSmoothed===null){
+    if($('mt')&&$('mt').dataset.devBadge){
+      const b=$('mt').querySelector('.hbg');
+      if(b)b.remove();
+      delete $('mt').dataset.devBadge;
+    }
+    return;
+  }
+  const refHeading=azToRef(devSmoothed,map.getCenter());
+  if(CFG.devcmpm==='dial'){
+    // Rotate compass dial so current device heading aligns with top (or show heading readout)
+    if(!CFG.cmp){CFG.cmp=true;saveCfg()}
+    drawCompass(refHeading);
+  }else{
+    // Rotate map bearing so top of screen points toward device heading
+    const targetBearing=normDeg(devSmoothed);
+    const diff=shortestDiff(map.getBearing(),targetBearing);
+    if(Math.abs(diff)>0.4){
+      map.jumpTo({bearing:normDeg(map.getBearing()+diff*0.55)});
+    }
+    drawCompass();
+  }
+  if($('mt')){
+    let b=$('mt').querySelector('.hbg');
+    if(!b){b=document.createElement('span');b.className='hbg';$('mt').appendChild(b)}
+    b.classList.add('on');
+    const u=cmpTotalUnits(),val=((refHeading/360)*u)%u;
+    b.textContent='🧭 '+(u>=400?Math.round(val):val.toFixed(1))+' '+cmpUnitLabel();
+    $('mt').dataset.devBadge='1';
+  }
+}
+async function startDeviceCompass(){
+  if(devListening)return true;
+  if(!window.isSecureContext&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){
+    say('เข็มทิศเครื่องต้องเปิดผ่าน HTTPS (เช่น GitHub Pages)');
+    return false;
+  }
+  if(typeof DeviceOrientationEvent==='undefined'){
+    say('อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับเซ็นเซอร์เข็มทิศ');
+    return false;
+  }
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==='function'){
+      const perm=await DeviceOrientationEvent.requestPermission();
+      if(perm!=='granted'){
+        say('ไม่ได้รับอนุญาตใช้เซ็นเซอร์เข็มทิศของเครื่อง');
+        return false;
+      }
+    }
+  }catch(err){
+    say('ขอสิทธิ์เซ็นเซอร์เข็มทิศไม่สำเร็จ');
+    return false;
+  }
+  window.addEventListener('deviceorientationabsolute',onDeviceOrientation,true);
+  window.addEventListener('deviceorientation',onDeviceOrientation,true);
+  devListening=true;
+  return true;
+}
+function stopDeviceCompass(){
+  window.removeEventListener('deviceorientationabsolute',onDeviceOrientation,true);
+  window.removeEventListener('deviceorientation',onDeviceOrientation,true);
+  devListening=false;
+  devHeadingTrue=null;
+  devSmoothed=null;
+  if($('mt')){
+    const b=$('mt').querySelector('.hbg');
+    if(b)b.remove();
+    delete $('mt').dataset.devBadge;
+  }
+  drawCompass();
+}
+function syncDevCompassUI(){
+  if($('devcmpb')){$('devcmpb').classList.toggle('on',!!CFG.devcmp);$('devcmpb').textContent='เข็มทิศเครื่อง: '+(CFG.devcmp?'เปิด':'ปิด')}
+  if($('rb-devcmp'))$('rb-devcmp').classList.toggle('on',!!CFG.devcmp);
+  if($('s-devcmp'))$('s-devcmp').checked=!!CFG.devcmp;
+  const isDial=CFG.devcmpm==='dial';
+  if($('devcmpm'))$('devcmpm').textContent='โหมดหมุน: '+(isDial?'วงแหวนตามเครื่อง':'แผนที่ตามเครื่อง');
+  if($('s-devcmpm'))$('s-devcmpm').value=CFG.devcmpm||'map';
+}
+async function setDevCompassOn(v){
+  if(v){
+    const ok=await startDeviceCompass();
+    if(!ok){CFG.devcmp=false;saveCfg();syncDevCompassUI();return}
+    CFG.devcmp=true;saveCfg();syncDevCompassUI();
+    say('เปิดหมุนตามเข็มทิศเครื่องแล้ว (หากค่าไม่ขยับ ลองหมุนเครื่องเป็นเลข 8 หรือเช็คสิทธิ์เซ็นเซอร์)');
+  }else{
+    CFG.devcmp=false;saveCfg();stopDeviceCompass();syncDevCompassUI();
+    say('ปิดหมุนตามเข็มทิศเครื่องแล้ว');
+  }
+}
+function toggleDevCompassMode(){
+  CFG.devcmpm=CFG.devcmpm==='dial'?'map':'dial';
+  saveCfg();syncDevCompassUI();applyDeviceCompass();
+  say(CFG.devcmpm==='dial'?'เปลี่ยนเป็นหมุนวงแหวนเข็มทิศตามเครื่อง':'เปลี่ยนเป็นหมุนแผนที่ตามหัวเครื่อง');
+}
+if($('devcmpb'))$('devcmpb').onclick=()=>setDevCompassOn(!CFG.devcmp);
+if($('rb-devcmp'))$('rb-devcmp').onclick=()=>setDevCompassOn(!CFG.devcmp);
+if($('s-devcmp'))$('s-devcmp').onchange=()=>setDevCompassOn($('s-devcmp').checked);
+if($('devcmpm'))$('devcmpm').onclick=toggleDevCompassMode;
+if($('s-devcmpm'))$('s-devcmpm').onchange=()=>{CFG.devcmpm=$('s-devcmpm').value;saveCfg();syncDevCompassUI();applyDeviceCompass()};
 
 function applyXh(){
   $('xh').hidden=!xhOn;$('xput').hidden=!xhOn;$('xref').hidden=!xhOn;$('xhb').classList.toggle('on',xhOn);$('xhb').textContent='เป้าเล็ง: '+(xhOn?'เปิด':'ปิด');
@@ -1447,6 +1592,8 @@ $('s-psize').oninput=()=>{const v=+$('s-psize').value;SYM.size=v;items.forEach(r
 $('s-decl').oninput=()=>{CFG.decl=+$('s-decl').value||0;saveCfg();refreshAll()};
 initSet();
 syncCompassUI();
+syncDevCompassUI();
+if(CFG.devcmp)startDeviceCompass();
 
 // ---------- GPS ----------
 let meM=null;
