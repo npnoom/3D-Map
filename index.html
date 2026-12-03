@@ -38,6 +38,14 @@ input[type=number]{width:64px}
 .tile .sym{display:flex;justify-content:center;min-height:38px;align-items:center}
 .tile svg{max-width:100%;height:auto}
 .tile.on{border-color:#fbbf24;background:#2f4a39}
+.obj-item{display:flex;align-items:center;gap:8px;padding:7px 8px;margin:4px 0;background:#1b2d22;border:1px solid #3d5c48;border-radius:8px;cursor:pointer;color:#f3f4f6}
+.obj-item:hover{background:#24382c}
+.obj-item.on{border-color:#fbbf24;background:#2f4a39}
+.obj-ico{width:34px;height:30px;display:flex;align-items:center;justify-content:center;flex:none}
+.obj-ico svg{max-width:34px;max-height:30px;display:block}
+.obj-meta{flex:1;min-width:0}
+.obj-title{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obj-sub{font-size:11px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pk{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:#0d1510;color:#e5e7eb;font-size:13px}
 #pkg{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;align-content:start}
 .pkh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
@@ -107,6 +115,7 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <button class="rb" id="rb-units"><i>▣</i>หน่วย</button>
   <button class="rb" id="rb-points"><i>◉</i>จุด/กรวยยิง</button>
   <button class="rb" id="rb-lines"><i>〰</i>เส้น</button>
+  <button class="rb" id="rb-list" title="รายการสัญลักษณ์และเส้นบนแผนที่"><i>☰</i>รายการ</button>
   <button class="rb" id="rb-style"><i>◐</i>สี/ขนาด</button>
   <button class="rb" id="grid"><i>▦</i>กริด</button>
   <button class="rb" id="rb-cmp" title="เปิด/ปิดเข็มทิศวงแหวน"><i>🧭</i>เข็มทิศ</button>
@@ -148,6 +157,13 @@ output{min-width:34px;font-size:12px;color:#d1fae5}
   <div class="row"><button id="tostyle">สี / ความโปร่งแสง / ความหนาเส้น…</button></div>
   <div class="row"><button id="bline" data-t="line">วาดเส้น</button><button id="lend">จบเส้น</button><button id="lundo">ย้อน/ลบล่าสุด</button></div>
   <div class="hint">แตะแผนที่ทีละจุด แล้วกด "จบเส้น" ถ้าต้องการแก้เส้นที่วาดแล้ว ให้เลือกโหมดเลื่อนดูแล้วแตะที่เส้น</div>
+</div>
+
+<div class="dr" id="dr-list" hidden>
+  <div class="drh"><span id="list-hdr">รายการบนแผนที่ (0)</span><button class="x" data-close>✕</button></div>
+  <div class="row"><input id="list-q" type="text" placeholder="ค้นหาชื่อ / ประเภท / พิกัด..." style="flex:1;min-width:120px"></div>
+  <div class="hint">แตะรายการเพื่อเลือกสัญลักษณ์/เส้น และเลื่อนแผนที่ไปยังจุดกึ่งกลางจออัตโนมัติ</div>
+  <div id="list-body" style="margin-top:6px"></div>
 </div>
 
 <div class="dr" id="dr-style" hidden>
@@ -423,7 +439,7 @@ function selUi(){
   $('los').hidden=sel.length<2;
   $('ren').hidden=sel.length!==1&&!hasLine;
   $('lstyle').hidden=!hasLine;
-  fanUI();styleUI();if(typeof ctr==='function')ctr();
+  fanUI();styleUI();if(typeof renderList==='function')renderList();if(typeof ctr==='function')ctr();
 }
 function isClosedLine(pts){
   if(!pts||pts.length<3)return false;
@@ -770,6 +786,7 @@ async function cloudPull(silent){
 }
 function save(){
   try{localStorage.setItem(kSit(),JSON.stringify(dump()))}catch(e){}
+  if(typeof renderList==='function')renderList();
   sched();
   if(cloudUrl&&cloudAuto&&!restoring){
     clearTimeout(cloudTimer);
@@ -1714,7 +1731,7 @@ $('bbr').onclick=()=>{pkBr=true;$('pk').hidden=false;pkRender();updatePrev()};
 window.addEventListener('load',updatePrev);
 
 // ---------- แถบเครื่องมือ / ลิ้นชัก ----------
-const DRW={'rb-units':['dr-units','unit'],'rb-points':['dr-points',null],'rb-lines':['dr-lines','line'],'rb-style':['dr-style',null],'rb-coord':['dr-coord','probe'],'rb-set':['dr-set',null],'rb-more':['dr-more',null]};
+const DRW={'rb-units':['dr-units','unit'],'rb-points':['dr-points',null],'rb-lines':['dr-lines','line'],'rb-list':['dr-list',null],'rb-style':['dr-style',null],'rb-coord':['dr-coord','probe'],'rb-set':['dr-set',null],'rb-more':['dr-more',null]};
 function closeDr(){document.querySelectorAll('.dr').forEach(d=>d.hidden=true);Object.keys(DRW).forEach(k=>$(k).classList.remove('on'))}
 Object.keys(DRW).forEach(k=>{
   $(k).onclick=()=>{
@@ -1728,6 +1745,104 @@ $('pan').addEventListener('click',closeDr);
 $('cardx').onclick=()=>{$('card').hidden=true};
 $('desel').onclick=()=>{sel=[];items.forEach(i=>i.el.firstChild.classList.remove('sel'));if(selLine!==null){selLine=null;drawLines()}selUi();$('card').hidden=true};
 setTimeout(()=>say('แตะแผนที่เพื่อปักหมุดดูพิกัดและความสูง ใช้แถบซ้ายเลือกเครื่องมือ'),300);
+
+// ---------- ลิสรายการสัญลักษณ์และเส้นบนแผนที่ ----------
+function lineCenterPt(pts){
+  if(!pts||!pts.length)return null;
+  if(pts.length===1)return {lng:pts[0][0],lat:pts[0][1]};
+  let total=0,segs=[];
+  for(let i=1;i<pts.length;i++){
+    const a={lat:pts[i-1][1],lng:pts[i-1][0]},b={lat:pts[i][1],lng:pts[i][0]};
+    const d=dist(a,b);
+    segs.push({a:pts[i-1],b:pts[i],d});
+    total+=d;
+  }
+  if(total<=0)return {lng:pts[0][0],lat:pts[0][1]};
+  let half=total/2,acc=0;
+  for(const s of segs){
+    if(acc+s.d>=half){
+      const t=(half-acc)/s.d;
+      return {lng:s.a[0]+(s.b[0]-s.a[0])*t,lat:s.a[1]+(s.b[1]-s.a[1])*t};
+    }
+    acc+=s.d;
+  }
+  const last=pts[pts.length-1];
+  return {lng:last[0],lat:last[1]};
+}
+function itemThumbHtml(it){
+  const col=it.col!==undefined?it.col:SYM.col;
+  if(it.type==='unit'&&typeof ms!=='undefined'){
+    try{
+      const opts={size:26};
+      if(col)opts.fillColor=col;
+      return new ms.Symbol(it.sidc,opts).asSVG();
+    }catch(e){}
+  }
+  const cls=it.type==='unit'?({F:'own',H:'enemy'}[(it.sidc||'')[1]]||'tgt'):it.type;
+  return '<div class="mk '+cls+'" style="transform:scale(.75);'+(col?'background:'+esc(col)+';':'')+'"><span>'+T[it.type][0]+'</span></div>';
+}
+function focusItemFromList(it){
+  setMode(null);
+  if(selLine!==null){selLine=null;drawLines()}
+  sel=[it];
+  items.forEach(i=>i.el.firstChild.classList.toggle('sel',i===it));
+  selUi();
+  show();
+  const ll=it.m.getLngLat();
+  centerOn([ll.lng,ll.lat],Math.max(map.getZoom(),15));
+}
+function focusLineFromList(idx){
+  if(!lines[idx])return;
+  setMode(null);
+  sel=[];
+  items.forEach(i=>i.el.firstChild.classList.remove('sel'));
+  selLine=idx;
+  drawLines();
+  selUi();
+  showLine();
+  const c=lineCenterPt(lines[idx].p);
+  if(c)centerOn([c.lng,c.lat],Math.max(map.getZoom(),15));
+}
+function renderList(){
+  const body=$('list-body'),hdr=$('list-hdr');
+  if(!body||!hdr)return;
+  const total=items.length+lines.length;
+  hdr.textContent='รายการบนแผนที่ ('+total+')';
+  if($('dr-list')&&$('dr-list').hidden)return;
+  const q=($('list-q')?$('list-q').value:'').trim().toLowerCase();
+  body.innerHTML='';
+  let shown=0;
+  items.forEach(it=>{
+    const ll=it.m.getLngLat();
+    const title=nameOf(it);
+    const coord=C1(ll);
+    if(q&&!title.toLowerCase().includes(q)&&!coord.toLowerCase().includes(q))return;
+    shown++;
+    const row=document.createElement('div');
+    row.className='obj-item'+(sel.includes(it)?' on':'');
+    row.innerHTML='<div class="obj-ico">'+itemThumbHtml(it)+'</div><div class="obj-meta"><div class="obj-title">'+esc(title)+'</div><div class="obj-sub">'+esc(coord)+'</div></div>';
+    row.onclick=()=>focusItemFromList(it);
+    body.appendChild(row);
+  });
+  lines.forEach((L,idx)=>{
+    const title='เส้น'+(L.n?' '+L.n:'')+' #'+(idx+1)+' ('+(L.p?L.p.length:0)+' จุด)';
+    const c=lineCenterPt(L.p);
+    const coord=c?C1(c):'';
+    if(q&&!title.toLowerCase().includes(q)&&!coord.toLowerCase().includes(q))return;
+    shown++;
+    const row=document.createElement('div');
+    row.className='obj-item'+(selLine===idx?' on':'');
+    row.innerHTML='<div class="obj-ico"><span style="display:inline-block;width:24px;height:4px;border-radius:2px;background:'+esc(L.c||'#3b82f6')+'"></span></div><div class="obj-meta"><div class="obj-title">'+esc(title)+'</div><div class="obj-sub">'+esc(coord)+'</div></div>';
+    row.onclick=()=>focusLineFromList(idx);
+    body.appendChild(row);
+  });
+  if(!shown){
+    body.innerHTML='<div class="hint" style="padding:8px 2px">'+(total?'ไม่พบรายการที่ค้นหา':'ยังไม่มีสัญลักษณ์หรือเส้นบนแผนที่')+'</div>';
+  }
+}
+if($('list-q'))$('list-q').addEventListener('input',renderList);
+$('rb-list').addEventListener('click',()=>{if(!$('dr-list').hidden)renderList()});
+
 
 // ---------- สี / ความโปร่งแสง / ขนาด ----------
 function styleUI(){
