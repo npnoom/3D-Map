@@ -905,6 +905,28 @@ $('faim').onclick=()=>{
 };
 
 // ---------- lines ----------
+let dragLineIdx=null,dragLineBase=null,dragStartLngLat=null,holdTimer=null,holdStartPt=null,holdLineIdx=null,suppressNextClick=false;
+function clearLineHold(){
+  if(holdTimer){clearTimeout(holdTimer);holdTimer=null}
+  holdStartPt=null;holdLineIdx=null;
+}
+function endLineDrag(commitMove){
+  clearLineHold();
+  if(dragLineIdx!==null){
+    const idx=dragLineIdx;
+    dragLineIdx=null;dragLineBase=null;dragStartLngLat=null;
+    try{map.dragPan.enable()}catch(e){}
+    map.getCanvas().style.cursor=mode?'crosshair':'';
+    if(commitMove&&lines[idx]){
+      act('ย้ายเส้น');save();commit();showLine();
+    }
+  }
+}
+function hitLineAt(point){
+  const f=map.queryRenderedFeatures([[point.x-14,point.y-14],[point.x+14,point.y+14]],{layers:['lines-s','lines-d','lines-sel']});
+  if(f.length&&typeof f[0].properties.i==='number'&&f[0].properties.i>=0)return f[0].properties.i;
+  return -1;
+}
 function drawLines(){
   const src=map.getSource('lines');if(!src)return;
   const F=lines.map((l,i)=>({type:'Feature',properties:{c:l.c,d:l.d||'',o:l.o??1,w:l.w??3.5,n:l.n||'',i},geometry:{type:'LineString',coordinates:l.p}}));
@@ -918,6 +940,85 @@ $('lend').onclick=()=>{
   cur=[];drawLines();say('จบเส้นแล้ว');
 };
 $('lundo').onclick=()=>{cur.length?cur.pop():lines.pop();selLine=null;act('ลบเส้นล่าสุด');save();drawLines();selUi()};
+map.on('mousedown',e=>{
+  if(mode||e.originalEvent.button!==0)return;
+  const idx=hitLineAt(e.point);
+  if(idx<0||!lines[idx])return;
+  clearLineHold();
+  holdStartPt=e.point;holdLineIdx=idx;
+  holdTimer=setTimeout(()=>{
+    if(holdLineIdx===null||!lines[holdLineIdx])return;
+    const activeIdx=holdLineIdx;
+    holdTimer=null;
+    sel=[];items.forEach(i=>i.el.firstChild.classList.remove('sel'));
+    selLine=activeIdx;
+    dragLineIdx=activeIdx;
+    dragLineBase=lines[activeIdx].p.map(pt=>[pt[0],pt[1]]);
+    dragStartLngLat=map.unproject(holdStartPt);
+    suppressNextClick=true;
+    try{map.dragPan.disable()}catch(er){}
+    map.getCanvas().style.cursor='grabbing';
+    drawLines();selUi();
+    say('กำลังย้ายเส้น #'+(activeIdx+1)+' — ลากเพื่อย้าย ปล่อยเพื่อวาง');
+  },360);
+});
+map.on('mousemove',e=>{
+  if(dragLineIdx!==null&&lines[dragLineIdx]&&dragLineBase&&dragStartLngLat){
+    const curLL=e.lngLat;
+    const dLng=curLL.lng-dragStartLngLat.lng,dLat=curLL.lat-dragStartLngLat.lat;
+    lines[dragLineIdx].p=dragLineBase.map(pt=>[pt[0]+dLng,pt[1]+dLat]);
+    drawLines();
+    return;
+  }
+  if(holdTimer&&holdStartPt){
+    const dx=e.point.x-holdStartPt.x,dy=e.point.y-holdStartPt.y;
+    if(Math.hypot(dx,dy)>8)clearLineHold();
+  }
+});
+document.addEventListener('mouseup',()=>endLineDrag(true));
+const mapCanvasEl=map.getCanvas();
+mapCanvasEl.addEventListener('touchstart',ev=>{
+  if(mode||ev.touches.length!==1)return;
+  const rect=mapCanvasEl.getBoundingClientRect();
+  const pt={x:ev.touches[0].clientX-rect.left,y:ev.touches[0].clientY-rect.top};
+  const idx=hitLineAt(pt);
+  if(idx<0||!lines[idx])return;
+  clearLineHold();
+  holdStartPt=pt;holdLineIdx=idx;
+  holdTimer=setTimeout(()=>{
+    if(holdLineIdx===null||!lines[holdLineIdx])return;
+    const activeIdx=holdLineIdx;
+    holdTimer=null;
+    sel=[];items.forEach(i=>i.el.firstChild.classList.remove('sel'));
+    selLine=activeIdx;
+    dragLineIdx=activeIdx;
+    dragLineBase=lines[activeIdx].p.map(p=>[p[0],p[1]]);
+    dragStartLngLat=map.unproject([holdStartPt.x,holdStartPt.y]);
+    suppressNextClick=true;
+    try{map.dragPan.disable()}catch(er){}
+    drawLines();selUi();
+    say('กำลังย้ายเส้น #'+(activeIdx+1)+' — ลากเพื่อย้าย ปล่อยเพื่อวาง');
+  },360);
+},{passive:true});
+mapCanvasEl.addEventListener('touchmove',ev=>{
+  if(dragLineIdx!==null&&lines[dragLineIdx]&&dragLineBase&&dragStartLngLat&&ev.touches.length===1){
+    ev.preventDefault();
+    const rect=mapCanvasEl.getBoundingClientRect();
+    const curLL=map.unproject([ev.touches[0].clientX-rect.left,ev.touches[0].clientY-rect.top]);
+    const dLng=curLL.lng-dragStartLngLat.lng,dLat=curLL.lat-dragStartLngLat.lat;
+    lines[dragLineIdx].p=dragLineBase.map(p=>[p[0]+dLng,p[1]+dLat]);
+    drawLines();
+    return;
+  }
+  if(holdTimer&&holdStartPt&&ev.touches.length===1){
+    const rect=mapCanvasEl.getBoundingClientRect();
+    const dx=ev.touches[0].clientX-rect.left-holdStartPt.x;
+    const dy=ev.touches[0].clientY-rect.top-holdStartPt.y;
+    if(Math.hypot(dx,dy)>8)clearLineHold();
+  }
+},{passive:false});
+mapCanvasEl.addEventListener('touchend',()=>endLineDrag(true),{passive:true});
+mapCanvasEl.addEventListener('touchcancel',()=>endLineDrag(true),{passive:true});
 
 // ---------- line of sight ----------
 function clearLos(){map.getSource('los')?.setData(empty)}
@@ -987,6 +1088,7 @@ function setMode(k){
   say(!k?'โหมดเลื่อนดู':k==='line'?'แตะแผนที่ทีละจุด แล้วกด "จบเส้น"':k==='unit'?'แตะบนแผนที่เพื่อวางหน่วย':k==='probe'?'แตะบนแผนที่เพื่อเช็คพิกัด (กด เลื่อนดู เพื่อออกจากโหมด)':k==='measure'?'แตะแผนที่ทีละจุดเพื่อวัดระยะ/พื้นที่ (กด เลื่อนดู เพื่อออก)':'แตะบนแผนที่เพื่อวาง: '+T[k][1]);
 }
 map.on('click',e=>{
+  if(suppressNextClick){suppressNextClick=false;return}
   const p=[e.lngLat.lng,e.lngLat.lat];
   if(mode==='line'){cur.push(p);drawLines()}
   else if(mode==='unit')add('unit',p[0],p[1],{sidc:unitSidc(),name:$('uname').value.trim()});
