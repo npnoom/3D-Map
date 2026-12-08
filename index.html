@@ -520,9 +520,9 @@ function parseCoord(s){
   if(!m||m[5].length%2)return null;
   const zone=+m[1],colI=COLS[(zone-1)%3]?COLS[(zone-1)%3].indexOf(m[3]):-1,rowI=ROWS.indexOf(m[4]);
   if(zone<1||zone>60||colI<0)return null;
-  const k=m[5].length/2,cell=Math.pow(10,5-k),half=k<5?cell/2:0;
+  const k=m[5].length/2,cell=Math.pow(10,5-k);
   const e=k?+m[5].slice(0,k):0,n=k?+m[5].slice(k):0;
-  const E=(colI+1)*1e5+e*cell+half,N0=((rowI-(zone%2?0:5)+20)%20)*1e5+n*cell+half;
+  const E=(colI+1)*1e5+e*cell,N0=((rowI-(zone%2?0:5)+20)%20)*1e5+n*cell;
   const bi=BANDS.indexOf(m[2]),Nmin=toUTM(bi*8-80,(zone-1)*6-180+3).N;
   return fromUTM(zone,E,N0+Math.ceil((Nmin-200000-N0)/2e6)*2e6,bi<10);
 }
