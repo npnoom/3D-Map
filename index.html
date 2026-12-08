@@ -1073,8 +1073,7 @@ async function pinInfo(){
   const z=await elevAt(p);
   if(tok!==pinTok||!probe)return;
   probe.el.firstChild.innerHTML=base+(leg?'<br>'+esc(leg):'')+'<br>สูง≈ '+zf(z);
-  say('หมุด  '+CC(p)+'  สูง≈'+zf(z)+(leg?'
-'+leg:''));
+  say('หมุด  '+CC(p)+'  สูง≈'+zf(z)+(leg?'\n'+leg:''));
 }
 function setProbe(lng,lat){
   if(!probe){
