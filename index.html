@@ -1068,11 +1068,13 @@ async function pinInfo(){
   if(!probe)return;
   updPline();
   const p=probe.m.getLngLat(),tok=++pinTok,base=C1(p)+(CFG.f2!=='none'?'<br>'+C2(p):'');
-  probe.el.firstChild.innerHTML=base+'<br>สูง≈ …';
+  const leg=meLast?'จากตำแหน่งฉัน: ∡ '+fmtA(brg(meLast,p),meLast)+' · ↔ '+fmtD(dist(meLast,p)*1000):'';
+  probe.el.firstChild.innerHTML=base+(leg?'<br>'+esc(leg):'')+'<br>สูง≈ …';
   const z=await elevAt(p);
   if(tok!==pinTok||!probe)return;
-  probe.el.firstChild.innerHTML=base+'<br>สูง≈ '+zf(z);
-  say('หมุด  '+CC(p)+'  สูง≈'+zf(z));
+  probe.el.firstChild.innerHTML=base+(leg?'<br>'+esc(leg):'')+'<br>สูง≈ '+zf(z);
+  say('หมุด  '+CC(p)+'  สูง≈'+zf(z)+(leg?'
+'+leg:''));
 }
 function setProbe(lng,lat){
   if(!probe){
@@ -2050,7 +2052,7 @@ if(CFG.devcmp)startDeviceCompass();
 let meM=null;
 function showMe(c){
   const ll=[c.longitude,c.latitude];
-  meLast={lat:c.latitude,lng:c.longitude};updPline();ctr();
+  meLast={lat:c.latitude,lng:c.longitude};updPline();ctr();if(typeof probe!=='undefined'&&probe)pinInfo();
   if(!meM){const el=document.createElement('div');el.className='me';meM=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map)}
   else meM.setLngLat(ll);
   map.getSource('me')?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[circle(ll,Math.max(c.accuracy,1)/1000)]}}]});
